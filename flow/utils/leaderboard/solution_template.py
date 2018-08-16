@@ -6,12 +6,16 @@ A solution should include:
 """
 
 # Specify benchmark scenario below.
-BENCHMARK = "figureeight0"
+BENCHMARK = "" # Benchmark name goes here...
 
 # Specify get_action() method below.
 def get_actions(state):
-   return [1]
+    # get_actions() code goes here...
+
+    return
 
 # Specify get_state() method below.
 def get_states(env,**kwargs):
-   return [env.vehicles.get_speed("rl_0")]
+    # get_states() code goes here...    
+
+    return

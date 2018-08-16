@@ -23,7 +23,7 @@ import numpy as np
 import joblib
 
 # number of simulations to execute when computing performance scores
-NUM_RUNS = 100
+NUM_RUNS = 10
 
 # dictionary containing all available benchmarks and their meta-parameters
 AVAILABLE_BENCHMARKS = {"grid0": grid0,
@@ -39,7 +39,7 @@ AVAILABLE_BENCHMARKS = {"grid0": grid0,
                         "merge2": merge2}
 
 
-def evaluate_policy(benchmark, compute_rl_actions, get_state=None):
+def evaluate_policy(benchmark, _get_actions, _get_states=None):
     """Evaluates the performance of a controller on a predefined traffic
     benchmark.
 
@@ -48,11 +48,11 @@ def evaluate_policy(benchmark, compute_rl_actions, get_state=None):
         benchmark : str
             name of the benchmark, must be printed as it is in the
             benchmarks folder; otherwise a ValueError will be raised
-        compute_rl_actions : method
+        _get_actions : method
             the mapping from states to actions for the RL agent(s)
-        get_state : method, optional
+        _get_states : method, optional
             a mapping from the environment object in Flow to some state, which
-            overrides the get_state method of the environment. Note that the
+            overrides the _get_states method of the environment. Note that the
             same cannot be done for the actions.
 
     Returns
@@ -101,14 +101,18 @@ def evaluate_policy(benchmark, compute_rl_actions, get_state=None):
                               initial_config=initial_config,
                               traffic_lights=traffic_lights)
 
+    # make sure the _get_states method of the environment is the one
+    # specified by the user
+    if _get_states is not None:
+        class _env_class(env_class):
+            def get_state(self):
+                return _get_states(self)
+
+        env_class = _env_class
+        
     env = env_class(env_params=env_params,
                     sumo_params=sumo_params,
                     scenario=scenario)
-
-    # make sure the get_state method of the environment is the one
-    # specified by the user
-    if get_state is not None:
-        env.get_state = get_state
 
     # create a SumoExperiment object with the "rl_actions" method as
     # described in the inputs. Note that the state may not be that which is
@@ -117,7 +121,7 @@ def evaluate_policy(benchmark, compute_rl_actions, get_state=None):
 
     # run the experiment and return the reward
     res = exp.run(num_runs=NUM_RUNS, num_steps=env.env_params.horizon,
-                  rl_actions=compute_rl_actions)
+                  rl_actions=_get_actions)
 
     return np.mean(res["returns"]), np.std(res["returns"])
 
